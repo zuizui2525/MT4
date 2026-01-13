@@ -68,7 +68,8 @@ Matrix4x4 Transpose(const Matrix4x4& m);
 Matrix4x4 MakeIdentity();
 // 任意軸回転行列
 Matrix4x4 MakeRotateAxisAngle(const Vector3& axis, float angle);
-
+// 2つのベクトル間の回転行列を求める関数
+Matrix4x4 DirectionToDirection(const Vector3& from, const Vector3& to);
 #pragma endregion
 
 #pragma region 演算子オーバーロード

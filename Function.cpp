@@ -2,6 +2,8 @@
 #include <assert.h>
 #include "Function.h"
 
+#define M_PI 3.14159265358979323846 // M_PI が定義されていない場合に定義
+
 #pragma region Vector3
 // ベクトルの加算を計算する関数
 Vector3 Add(const Vector3& v1, const Vector3& v2) {
@@ -455,6 +457,31 @@ Matrix4x4 MakeRotateAxisAngle(const Vector3& axis, float angle) {
 	result.m[3][3] = 1.0f;
 
 	return result;
+}
+
+Matrix4x4 DirectionToDirection(const Vector3& from, const Vector3& to) {
+	float dotProduct = Dot(from, to);
+
+	if (dotProduct >= 1.0f - 1.0e-6f) {
+		return MakeIdentity();
+	}
+
+	if (dotProduct <= -1.0f + 1.0e-6f) {
+		Vector3 axis = Cross(from, { 1.0f, 0.0f, 0.0f });
+		if (Length(axis) < 1.0e-6f) {
+			axis = Cross(from, { 0.0f, 1.0f, 0.0f });
+		}
+		axis = Normalize(axis);
+
+		return MakeRotateAxisAngle(axis, static_cast<float>(M_PI));
+	}
+
+	Vector3 axis = Cross(from, to);
+	axis = Normalize(axis);
+
+	float angle = acosf(dotProduct);
+
+	return MakeRotateAxisAngle(axis, angle);
 }
 #pragma endregion
 
