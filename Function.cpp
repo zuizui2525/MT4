@@ -485,6 +485,59 @@ Matrix4x4 DirectionToDirection(const Vector3& from, const Vector3& to) {
 }
 #pragma endregion
 
+#pragma region Quaternion
+// 1. Quaternionの積 (ハミルトン積)
+// 回転の合成に使用します。
+Quaternion Multiply(const Quaternion& lhs, const Quaternion& rhs) {
+	return Quaternion{
+		lhs.w * rhs.x + lhs.x * rhs.w + lhs.y * rhs.z - lhs.z * rhs.y,
+		lhs.w * rhs.y - lhs.x * rhs.z + lhs.y * rhs.w + lhs.z * rhs.x,
+		lhs.w * rhs.z + lhs.x * rhs.y - lhs.y * rhs.x + lhs.z * rhs.w,
+		lhs.w * rhs.w - lhs.x * rhs.x - lhs.y * rhs.y - lhs.z * rhs.z
+	};
+}
+
+// 2. 単位Quaternionを返す
+// 回転していない状態（初期状態）を表します。
+Quaternion IdentityQuaternion() {
+	return Quaternion{ 0.0f, 0.0f, 0.0f, 1.0f };
+}
+
+// 3. 共役Quaternionを返す
+// ベクトル部分 (x, y, z) の符号を反転させたものです。
+Quaternion Conjugate(const Quaternion& quaternion) {
+	return Quaternion{ -quaternion.x, -quaternion.y, -quaternion.z, quaternion.w };
+}
+
+// 4. Quaternionのnorm (大きさ) を返す
+// 各成分の二乗和の平方根です。
+float Norm(const Quaternion& quaternion) {
+	return std::sqrt(quaternion.x * quaternion.x +
+		quaternion.y * quaternion.y +
+		quaternion.z * quaternion.z +
+		quaternion.w * quaternion.w);
+}
+
+// 5. 正規化したQuaternionを返す
+// 長さを1にします。計算誤差の補正に必須です。
+Quaternion Normalize(const Quaternion& quaternion) {
+	float n = Norm(quaternion);
+	if (n == 0.0f) return IdentityQuaternion(); // 0除算防止
+	return Quaternion{ quaternion.x / n, quaternion.y / n, quaternion.z / n, quaternion.w / n };
+}
+
+// 6. 逆Quaternionを返す
+// 逆回転を表します。公式は「共役 / (ノルムの二乗)」です。
+Quaternion Inverse(const Quaternion& quaternion) {
+	float n = Norm(quaternion);
+	float n2 = n * n;
+	if (n2 == 0.0f) return IdentityQuaternion(); // 0除算防止
+
+	Quaternion conj = Conjugate(quaternion);
+	return Quaternion{ conj.x / n2, conj.y / n2, conj.z / n2, conj.w / n2 };
+}
+#pragma endregion
+
 #pragma region 演算子オーバーロード
 // 二公演算子
 Vector3 operator+(const Vector3& v1, const Vector3& v2) {

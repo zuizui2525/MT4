@@ -111,5 +111,6 @@
     <ClInclude Include="C:\KamataEngine\DirectXGame\2d\ImGuiManager.h">
       <Filter>KamataEngine</Filter>
     </ClInclude>
+    <ClInclude Include="Struct.h" />
   </ItemGroup>
 </Project>

@@ -72,6 +72,15 @@ Matrix4x4 MakeRotateAxisAngle(const Vector3& axis, float angle);
 Matrix4x4 DirectionToDirection(const Vector3& from, const Vector3& to);
 #pragma endregion
 
+#pragma region Quaternion
+Quaternion Multiply(const Quaternion& lhs, const Quaternion& rhs);
+Quaternion IdentityQuaternion();
+Quaternion Conjugate(const Quaternion& quaternion);
+float Norm(const Quaternion& quaternion);
+Quaternion Normalize(const Quaternion& quaternion);
+Quaternion Inverse(const Quaternion& quaternion);
+#pragma endregion
+
 #pragma region 演算子オーバーロード
 // 二項演算子
 Vector3 operator+(const Vector3& v1, const Vector3& v2);
