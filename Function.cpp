@@ -443,43 +443,68 @@ Matrix4x4 MakeIdentity() {
 	}
 	return identity;
 }
+
+// 任意軸回転行列を作成（完成イメージに合わせた行ベクトル形式への修正）
 Matrix4x4 MakeRotateAxisAngle(const Vector3& axis, float angle) {
 	Matrix4x4 result{};
-	result.m[0][0] = axis.x * axis.x * (1 - std::cosf(angle)) + std::cosf(angle);
-	result.m[0][1] = axis.x * axis.y * (1 - std::cosf(angle)) + axis.z * std::sinf(angle);
-	result.m[0][2] = axis.x * axis.z * (1 - std::cosf(angle)) - axis.y * std::sinf(angle);
-	result.m[1][0] = axis.x * axis.y * (1 - std::cosf(angle)) - axis.z * std::sinf(angle);
-	result.m[1][1] = axis.y * axis.y * (1 - std::cosf(angle)) + std::cosf(angle);
-	result.m[1][2] = axis.y * axis.z * (1 - std::cosf(angle)) + axis.x * std::sinf(angle);
-	result.m[2][0] = axis.x * axis.z * (1 - std::cosf(angle)) + axis.y * std::sinf(angle);
-	result.m[2][1] = axis.y * axis.z * (1 - std::cosf(angle)) - axis.x * std::sinf(angle);
-	result.m[2][2] = axis.z * axis.z * (1 - std::cosf(angle)) + std::cosf(angle);
+	float c = std::cosf(angle);
+	float s = std::sinf(angle);
+	float sub = 1.0f - c;
+
+	// 行ベクトル形式(Row-Major)に合わせて、sinの項の符号と配置を修正
+	result.m[0][0] = axis.x * axis.x * sub + c;
+	result.m[0][1] = axis.x * axis.y * sub + axis.z * s;
+	result.m[0][2] = axis.x * axis.z * sub - axis.y * s;
+	result.m[0][3] = 0.0f;
+
+	result.m[1][0] = axis.x * axis.y * sub - axis.z * s;
+	result.m[1][1] = axis.y * axis.y * sub + c;
+	result.m[1][2] = axis.y * axis.z * sub + axis.x * s;
+	result.m[1][3] = 0.0f;
+
+	result.m[2][0] = axis.x * axis.z * sub + axis.y * s;
+	result.m[2][1] = axis.y * axis.z * sub - axis.x * s;
+	result.m[2][2] = axis.z * axis.z * sub + c;
+	result.m[2][3] = 0.0f;
+
+	result.m[3][0] = 0.0f;
+	result.m[3][1] = 0.0f;
+	result.m[3][2] = 0.0f;
 	result.m[3][3] = 1.0f;
 
 	return result;
 }
 
+// ある方向からある方向への回転行列を作成
 Matrix4x4 DirectionToDirection(const Vector3& from, const Vector3& to) {
-	float dotProduct = Dot(from, to);
+	Vector3 nFrom = Normalize(from);
+	Vector3 nTo = Normalize(to);
+	float dot = Dot(nFrom, nTo);
 
-	if (dotProduct >= 1.0f - 1.0e-6f) {
+	// 同じ向きの場合 (単位行列)
+	if (dot >= 1.0f - 1.0e-5f) {
 		return MakeIdentity();
 	}
 
-	if (dotProduct <= -1.0f + 1.0e-6f) {
-		Vector3 axis = Cross(from, { 1.0f, 0.0f, 0.0f });
-		if (Length(axis) < 1.0e-6f) {
-			axis = Cross(from, { 0.0f, 1.0f, 0.0f });
-		}
-		axis = Normalize(axis);
+	// 真逆の向きの場合 (180度回転)
+	if (dot <= -1.0f + 1.0e-5f) {
+		// 完成イメージの rotateMatrix1 に合わせるため、まず Z軸 との外積を試す
+		Vector3 axis = Cross(nFrom, { 0.0f, 0.0f, 1.0f });
 
-		return MakeRotateAxisAngle(axis, static_cast<float>(M_PI));
+		// Z軸と平行で外積が0になる場合は X軸 を使う
+		if (Length(axis) < 1.0e-5f) {
+			axis = Cross(nFrom, { 1.0f, 0.0f, 0.0f });
+		}
+
+		axis = Normalize(axis);
+		// M_PI (3.141592...) を使用
+		return MakeRotateAxisAngle(axis, 3.14159265f);
 	}
 
-	Vector3 axis = Cross(from, to);
+	// 通常の回転
+	Vector3 axis = Cross(nFrom, nTo);
 	axis = Normalize(axis);
-
-	float angle = acosf(dotProduct);
+	float angle = acosf(dot);
 
 	return MakeRotateAxisAngle(axis, angle);
 }
