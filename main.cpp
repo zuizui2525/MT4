@@ -4,6 +4,11 @@
 
 const char kWindowTitle[] = "LE2B_02_イトウカズイ_タイトル";
 
+// Vector3の値を画面に表示
+void VectorScreenPrintf(int x, int y, const Vector3& vector, const char* label) {
+	Novice::ScreenPrintf(x, y, "%s: { %7.3f, %7.3f, %7.3f }", label, vector.x, vector.y, vector.z);
+}
+
 // Matrix4x4の値を画面に表示
 void MatrixScreenPrintf(int x, int y, const Matrix4x4& matrix, const char* label) {
 	Novice::ScreenPrintf(x, y, "%s:\n", label);
@@ -22,15 +27,15 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	// ライブラリの初期化
 	Novice::Initialize(kWindowTitle, 1280, 720);
 
-	Quaternion q1 = { 2.0f, 3.0f, 4.0f, 1.0f };
-	Quaternion q2 = { 1.0f, 3.0f, 5.0f, 2.0f };
-	Quaternion identity = IdentityQuaternion();
-	Quaternion conj = Conjugate(q1);
-	Quaternion inv = Inverse(q1);
-	Quaternion normal = Normalize(q1);
-	Quaternion mul1 = Multiply(q1, q2);
-	Quaternion mul2 = Multiply(q2, q1);
-	float norm = Norm(q1);
+	Vector3 axis = Normalize(Vector3{ 1.0f, 0.4f, -0.2f });
+	float angle = 0.45f;
+	Quaternion rotation = MakeRotateAxisAngleQuaternion(axis, angle);
+
+	Vector3 pointY = { 2.1f, -0.9f, 1.3f };
+	Matrix4x4 rotateMatrix = MakeRotateMatrix(rotation);
+
+	Vector3 rotateByQuaternion = RotateVector(pointY, rotation);
+	Vector3 rotateByMatrix = Transform(rotateMatrix, pointY);
 
 	// キー入力結果を受け取る箱
 	char keys[256] = {0};
@@ -57,13 +62,10 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 		/// ↓描画処理ここから
 		///
 
-		QuaternionScreenPrintf(0, 0, identity, "Identity");
-		QuaternionScreenPrintf(0, 20, conj, "Conjugate");
-		QuaternionScreenPrintf(0, 40, inv, "Inverse");
-		QuaternionScreenPrintf(0, 60, normal, "Normalize");
-		QuaternionScreenPrintf(0, 80, mul1, "Multiply(q1,q2)");
-		QuaternionScreenPrintf(0, 100, mul2, "Multiply(q2,q1)");
-		Novice::ScreenPrintf(0, 120, "%7.2f                            : Norm", norm);
+		QuaternionScreenPrintf(0, 0, rotation, "rotation");
+		MatrixScreenPrintf(0, 20, rotateMatrix, "rotateMatrix");
+		VectorScreenPrintf(0, 120, rotateByQuaternion, "rotateByQuaternion");
+		VectorScreenPrintf(0, 140, rotateByMatrix, "rotateByMatrix");
 		
 		///
 		/// ↑描画処理ここまで

@@ -561,6 +561,50 @@ Quaternion Inverse(const Quaternion& quaternion) {
 	Quaternion conj = Conjugate(quaternion);
 	return Quaternion{ conj.x / n2, conj.y / n2, conj.z / n2, conj.w / n2 };
 }
+
+Quaternion MakeRotateAxisAngleQuaternion(const Vector3& axis, float angle) {
+	float sinHalf = std::sin(angle / 2.0f);
+	float cosHalf = std::cos(angle / 2.0f);
+	Vector3 nAxis = Normalize(axis); // 軸を正規化しておく
+
+	return Quaternion{
+		nAxis.x * sinHalf,
+		nAxis.y * sinHalf,
+		nAxis.z * sinHalf,
+		cosHalf
+	};
+}
+
+Vector3 RotateVector(const Vector3& vector, const Quaternion& quaternion) {
+	// ベクトルをQuaternionに変換 (w=0)
+	Quaternion vq = { vector.x, vector.y, vector.z, 0.0f };
+	// q * v * conjugate(q)
+	Quaternion result = Multiply(Multiply(quaternion, vq), Conjugate(quaternion));
+
+	return Vector3{ result.x, result.y, result.z };
+}
+
+Matrix4x4 MakeRotateMatrix(const Quaternion& quaternion) {
+	Matrix4x4 result = MakeIdentity();
+	float x = quaternion.x;
+	float y = quaternion.y;
+	float z = quaternion.z;
+	float w = quaternion.w;
+
+	result.m[0][0] = 1.0f - 2.0f * (y * y + z * z);
+	result.m[0][1] = 2.0f * (x * y + w * z);
+	result.m[0][2] = 2.0f * (x * z - w * y);
+
+	result.m[1][0] = 2.0f * (x * y - w * z);
+	result.m[1][1] = 1.0f - 2.0f * (x * x + z * z);
+	result.m[1][2] = 2.0f * (y * z + w * x);
+
+	result.m[2][0] = 2.0f * (x * z + w * y);
+	result.m[2][1] = 2.0f * (y * z - w * x);
+	result.m[2][2] = 1.0f - 2.0f * (x * x + y * y);
+
+	return result;
+}
 #pragma endregion
 
 #pragma region 演算子オーバーロード
