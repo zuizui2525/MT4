@@ -605,6 +605,46 @@ Matrix4x4 MakeRotateMatrix(const Quaternion& quaternion) {
 
 	return result;
 }
+
+Quaternion Slerp(const Quaternion& q0, const Quaternion& q1, float t) {
+	// 1. 内積を求める
+	float dot = q0.x * q1.x + q0.y * q1.y + q0.z * q1.z + q0.w * q1.w;
+
+	Quaternion target_q1 = q1;
+
+	// 2. 内積が負の場合、もう片方の回転を利用して最短経路を通るようにする
+	if (dot < 0.0f) {
+		target_q1 = { -q1.x, -q1.y, -q1.z, -q1.w }; // q1を反転
+		dot = -dot; // 内積も反転
+	}
+
+	// 3. なす角を求める
+	// dotが1.0fに近い（平行に近い）場合、acosでエラーや誤差が出るのを防ぐ
+	if (dot >= 1.0f - 1.0e-5f) {
+		// 線形補間で代用（誤差が無視できる範囲）
+		return {
+			(1.0f - t) * q0.x + t * target_q1.x,
+			(1.0f - t) * q0.y + t * target_q1.y,
+			(1.0f - t) * q0.z + t * target_q1.z,
+			(1.0f - t) * q0.w + t * target_q1.w
+		};
+	}
+
+	float theta = std::acos(dot);
+
+	// 4. 補間係数 scale0, scale1 を求める
+	float sinTheta = std::sin(theta);
+	float scale0 = std::sin((1.0f - t) * theta) / sinTheta;
+	float scale1 = std::sin(t * theta) / sinTheta;
+
+	// 5. それぞれの補間係数を利用して補間後の Quaternion を求める
+	return {
+		scale0 * q0.x + scale1 * target_q1.x,
+		scale0 * q0.y + scale1 * target_q1.y,
+		scale0 * q0.z + scale1 * target_q1.z,
+		scale0 * q0.w + scale1 * target_q1.w
+	};
+}
 #pragma endregion
 
 #pragma region 演算子オーバーロード
